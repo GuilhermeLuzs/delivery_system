@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3>Detalhes do Cliente</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Nome:</strong> {{ cliente.username }}</p>
+                        <p><strong>Email:</strong> {{ cliente.email }}</p>
+                        <p><strong>Endereço:</strong> {{ cliente.endereco }}</p>
+                        <p><strong>Saldo:</strong> R$ {{ cliente.saldo }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Data de Cadastro:</strong> {{ cliente.date_joined|date:"d/m/Y H:i" }}</p>
+                        <p><strong>Último Login:</strong> {{ cliente.last_login|date:"d/m/Y H:i" }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h4>Histórico de Compras</h4>
+            </div>
+            <div class="card-body">
+                {% if pagamentos %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Data</th>
+                                <th>Valor</th>
+                                <th>Pedido</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pagamento in pagamentos %}
+                            <tr>
+                                <td>{{ pagamento.id }}</td>
+                                <td>{{ pagamento.criado_em|date:"d/m/Y H:i" }}</td>
+                                <td>R$ {{ pagamento.valor }}</td>
+                                <td>#{{ pagamento.pedido.id }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-center">Nenhuma compra realizada.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-box me-2"></i> Gerenciar Produtos</h2>
+    <div>
+        <span class="badge bg-primary">{{ produtos_count }} produto(s)</span>
+        <a href="{% url 'cadastrar_produto' %}" class="btn btn-success ms-2">
+            <i class="fas fa-plus"></i> Novo Produto
+        </a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" action="{% url 'buscar_produtos' %}" class="row g-3">
+            <div class="col-md-5">
+                <input type="text" name="q" class="form-control" placeholder="Buscar por nome..." value="{{ query }}">
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">Todos os status</option>
+                    <option value="disponivel" {% if status_filter == 'disponivel' %}selected{% endif %}>Disponível</option>
+                    <option value="indisponivel" {% if status_filter == 'indisponivel' %}selected{% endif %}>Indisponível</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search"></i> Buscar
+                </button>
+            </div>
+            <div class="col-md-2">
+                <a href="{% url 'gerenciar_produtos' %}" class="btn btn-secondary w-100">
+                    <i class="fas fa-sync"></i> Limpar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if page_obj %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Imagem</th>
+                        <th>Nome</th>
+                        <th>Preço</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for produto in page_obj %}
+                    <tr>
+                        <td>{{ produto.id }}</td>
+                        <td>
+                            {% if produto.img %}
+                            <img src="{{ produto.img.url }}" alt="{{ produto.nome }}" 
+                                 class="img-thumbnail" style="width: 50px; height: 50px; object-fit: cover;">
+                            {% else %}
+                            <div class="bg-light d-flex align-items-center justify-content-center" 
+                                 style="width: 50px; height: 50px;">
+                                <i class="fas fa-image text-muted"></i>
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ produto.nome }}</strong>
+                            {% if produto.descricao %}
+                            <br>
+                            <small class="text-muted">{{ produto.descricao|truncatewords:5 }}</small>
+                            {% endif %}
+                        </td>
+                        <td>R$ {{ produto.preco }}</td>
+                        <td>
+                            {% if produto.status == 'disponivel' %}
+                            <span class="badge bg-success"><i class="fas fa-check"></i> Disponível</span>
+                            {% else %}
+                            <span class="badge bg-danger"><i class="fas fa-times"></i> Indisponível</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'editar_produto' produto.id %}" class="btn btn-sm btn-primary" 
+                                   data-bs-toggle="tooltip" title="Editar produto">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <form action="{% url 'excluir_produto' produto.id %}" method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-danger" 
+                                            onclick="return confirm('Tem certeza que deseja excluir este produto?')"
+                                            data-bs-toggle="tooltip" title="Excluir produto">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginação -->
+        {% if page_obj.has_other_pages %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                        <i class="fas fa-chevron-left"></i> Anterior
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-chevron-left"></i> Anterior</span>
+                </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                        Próxima <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">Próxima <i class="fas fa-chevron-right"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-box fa-3x text-muted mb-3"></i>
+            <h4>Nenhum produto encontrado</h4>
+            <p class="text-muted">
+                {% if query or status_filter %}
+                Nenhum produto corresponde aos seus critérios de busca.
+                {% else %}
+                Não há produtos cadastrados no sistema.
+                {% endif %}
+            </p>
+            {% if query or status_filter %}
+            <a href="{% url 'gerenciar_produtos' %}" class="btn btn-primary">Ver Todos os Produtos</a>
+            {% else %}
+            <a href="{% url 'cadastrar_produto' %}" class="btn btn-success">
+                <i class="fas fa-plus"></i> Cadastrar Primeiro Produto
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Ativar tooltips
+var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+    return new bootstrap.Tooltip(tooltipTriggerEl)
+})
+</script>
+{% endblock %}

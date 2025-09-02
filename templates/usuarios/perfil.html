@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h3>Meu Perfil</h3>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="username" class="form-label">Usuário</label>
+                            <input type="text" class="form-control" id="username" name="username" value="{{ form.username.value }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" value="{{ form.email.value }}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="endereco" class="form-label">Endereço</label>
+                        <textarea class="form-control" id="endereco" name="endereco" rows="3" required>{{ form.endereco.value }}</textarea>
+                    </div>
+                    {% if user.tipo == 'cliente' %}
+                    <div class="mb-3">
+                        <label for="saldo" class="form-label">Saldo (R$)</label>
+                        <input type="number" class="form-control" id="saldo" name="saldo" value="{{ form.saldo.value }}" step="0.01" min="0" required>
+                        <div class="form-text">Adicione mais saldo à sua conta.</div>
+                    </div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary">Atualizar Perfil</button>
+                    <a href="{% url 'alterar_senha' %}" class="btn btn-outline-secondary">Alterar Senha</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

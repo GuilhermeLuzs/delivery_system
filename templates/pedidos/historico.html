@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-history me-2"></i> Meus Pedidos</h2>
+    <span class="badge bg-primary">{{ pedidos_count }} pedido(s)</span>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" action="{% url 'historico_pedidos' %}" class="row g-3">
+            <div class="col-md-5">
+                <input type="text" name="q" class="form-control" placeholder="Buscar por ID do pedido ou nome do produto..." value="{{ query }}">
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">Todos os status</option>
+                    <option value="pendente" {% if status_filter == 'pendente' %}selected{% endif %}>Pendente</option>
+                    <option value="aprovado" {% if status_filter == 'aprovado' %}selected{% endif %}>Aprovado</option>
+                    <option value="negado" {% if status_filter == 'negado' %}selected{% endif %}>Negado</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search"></i> Buscar
+                </button>
+            </div>
+            <div class="col-md-2">
+                <a href="{% url 'historico_pedidos' %}" class="btn btn-secondary w-100">
+                    <i class="fas fa-sync"></i> Limpar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if page_obj %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Data</th>
+                        <th>Status</th>
+                        <th>Total</th>
+                        <th>Itens</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pedido in page_obj %}
+                    <tr>
+                        <td>
+                            <strong>#{{ pedido.id }}</strong>
+                        </td>
+                        <td>{{ pedido.criado_em|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            {% if pedido.status == 'aprovado' %}
+                            <span class="badge bg-success"><i class="fas fa-check-circle"></i> Aprovado</span>
+                            {% elif pedido.status == 'pendente' %}
+                            <span class="badge bg-warning"><i class="fas fa-clock"></i> Pendente</span>
+                            {% else %}
+                            <span class="badge bg-danger"><i class="fas fa-times-circle"></i> Negado</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>R$ {{ pedido.total }}</strong></td>
+                        <td>
+                            <ul class="list-unstyled mb-0 small">
+                                {% for item in pedido.itens.all %}
+                                <li>{{ item.quantidade }}x {{ item.produto.nome }} <span class="text-muted">(R$ {{ item.produto.preco }})</span></li>
+                                {% endfor %}
+                            </ul>
+                        </td>
+                        <td>
+                            {% if pedido.status == 'pendente' %}
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'carrinho' %}" class="btn btn-sm btn-primary" data-bs-toggle="tooltip" title="Finalizar compra">
+                                    <i class="fas fa-shopping-cart"></i>
+                                </a>
+                                <form action="{% url 'cancelar_pedido' pedido.id %}" method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-danger" 
+                                            onclick="return confirm('Tem certeza que deseja cancelar este pedido?')"
+                                            data-bs-toggle="tooltip" title="Cancelar pedido">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                            {% elif pedido.status == 'aprovado' %}
+                            <span class="badge bg-success"><i class="fas fa-check"></i> Concluído</span>
+                            {% else %}
+                            <span class="badge bg-secondary"><i class="fas fa-ban"></i> Finalizado</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginação -->
+        {% if page_obj.has_other_pages %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                        <i class="fas fa-chevron-left"></i> Anterior
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-chevron-left"></i> Anterior</span>
+                </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                        Próxima <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">Próxima <i class="fas fa-chevron-right"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-history fa-3x text-muted mb-3"></i>
+            <h4>Nenhum pedido encontrado</h4>
+            <p class="text-muted">
+                {% if query or status_filter %}
+                Nenhum pedido corresponde aos seus critérios de busca.
+                {% else %}
+                Você ainda não realizou nenhum pedido.
+                {% endif %}
+            </p>
+            {% if query or status_filter %}
+            <a href="{% url 'historico_pedidos' %}" class="btn btn-primary">Ver Todos os Pedidos</a>
+            {% else %}
+            <a href="{% url 'lista_produtos' %}" class="btn btn-success">
+                <i class="fas fa-shopping-cart"></i> Fazer Primeira Compra
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Ativar tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

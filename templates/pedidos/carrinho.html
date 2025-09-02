@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="mb-4"><i class="fas fa-shopping-cart me-1"></i>Meu Carrinho</h2>
+
+{% if pedido and pedido.itens.all %}
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Produto</th>
+                        <th>Preço Unitário</th>
+                        <th>Quantidade</th>
+                        <th>Subtotal</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="carrinho-items">
+                    {% for item in pedido.itens.all %}
+                    <tr id="item-{{ item.id }}">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                {% if item.produto.img %}
+                                <img src="{{ item.produto.img.url }}" alt="{{ item.produto.nome }}" style="width: 50px; height: 50px; object-fit: cover;" class="me-3">
+                                {% endif %}
+                                <div>
+                                    <h6 class="mb-0">{{ item.produto.nome }}</h6>
+                                    <small class="text-muted">{{ item.produto.descricao|truncatewords:10 }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>R$ {{ item.produto.preco }}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <button type="button" class="btn btn-sm btn-outline-secondary decrement" data-item-id="{{ item.id }}">-</button>
+                                <span class="mx-2 quantity" id="quantity-{{ item.id }}">{{ item.quantidade }}</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary increment" data-item-id="{{ item.id }}">+</button>
+                            </div>
+                        </td>
+                        <td id="subtotal-{{ item.id }}">R$ {{ item.subtotal }}</td>
+                        <td>
+                            <form action="{% url 'remover_do_carrinho' item.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                        <td colspan="2"><strong id="total-pedido">R$ {{ pedido.total }}</strong></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        
+        <div class="d-flex justify-content-between mt-4">
+            <a href="{% url 'lista_produtos' %}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left"></i> Continuar Comprando
+            </a>
+            <a href="{% url 'processar_pagamento' %}" class="btn btn-success">
+                <i class="fas fa-credit-card"></i> Finalizar Compra
+            </a>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+    <h4>Seu carrinho está vazio</h4>
+    <p class="text-muted">Adicione produtos ao seu carrinho para continuar.</p>
+    <a href="{% url 'lista_produtos' %}" class="btn btn-primary">Ver Produtos</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    // Função para formatar número como moeda
+    function formatarMoeda(valor) {
+        return 'R$ ' + parseFloat(valor).toFixed(2);
+    }
+
+    $('.increment').click(function() {
+        const itemId = $(this).data('item-id');
+        updateQuantity(itemId, 1);
+    });
+
+    $('.decrement').click(function() {
+        const itemId = $(this).data('item-id');
+        updateQuantity(itemId, -1);
+    });
+
+    function updateQuantity(itemId, change) {
+        $.ajax({
+            url: '{% url "atualizar_quantidade" 0 %}'.replace('0', itemId),
+            type: 'POST',
+            data: {
+                'quantidade': change,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    if (response.redirect) {
+                        window.location.href = response.redirect_url;
+                    } else if (response.removed) {
+                        // Item foi removido automaticamente (quantidade = 0)
+                        $('#item-' + itemId).remove();
+                        $('#total-pedido').text(formatarMoeda(response.total));
+                        
+                        // Verificar se ainda há itens no carrinho
+                        if ($('#carrinho-items tr').length === 0) {
+                            location.reload(); // Recarregar para mostrar carrinho vazio
+                        }
+                    } else {
+                        // Atualizar quantidades e totais
+                        $('#quantity-' + itemId).text(response.quantidade);
+                        $('#subtotal-' + itemId).text(formatarMoeda(response.subtotal));
+                        $('#total-pedido').text(formatarMoeda(response.total));
+                    }
+                }
+            },
+            error: function() {
+                alert('Erro ao atualizar quantidade. Por favor, recarregue a página.');
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

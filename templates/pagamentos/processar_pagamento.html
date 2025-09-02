@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="mb-4">Processar Pagamento</h2>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4>Resumo do Pedido</h4>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Produto</th>
+                                <th>Quantidade</th>
+                                <th>Preço Unitário</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in pedido.itens.all %}
+                            <tr>
+                                <td>{{ item.produto.nome }}</td>
+                                <td>{{ item.quantidade }}</td>
+                                <td>R$ {{ item.produto.preco }}</td>
+                                <td>R$ {{ item.subtotal }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                <td><strong>R$ {{ pedido.total }}</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h4>Informações de Pagamento</h4>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <p><strong>Saldo Disponível:</strong> R$ {{ user.saldo }}</p>
+                    <p><strong>Total do Pedido:</strong> R$ {{ pedido.total }}</p>
+                    <hr>
+                    {% if user.saldo >= pedido.total %}
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i> Saldo suficiente para o pagamento.
+                    </div>
+                    {% else %}
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle"></i> Saldo insuficiente. Adicione mais saldo ao seu perfil.
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    {% if user.saldo >= pedido.total %}
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="fas fa-check"></i> Confirmar Pagamento
+                    </button>
+                    {% else %}
+                    <button type="button" class="btn btn-secondary w-100" disabled>
+                        Saldo Insuficiente
+                    </button>
+                    {% endif %}
+                </form>
+                
+                <a href="{% url 'perfil' %}" class="btn btn-outline-primary w-100 mt-2">
+                    <i class="fas fa-wallet"></i> Adicionar Saldo
+                </a>
+                <a href="{% url 'carrinho' %}" class="btn btn-outline-secondary w-100 mt-2">
+                    <i class="fas fa-arrow-left"></i> Voltar ao Carrinho
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

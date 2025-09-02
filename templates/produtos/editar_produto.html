@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Editar Produto</h3>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="nome" class="form-label">Nome</label>
+                        <input type="text" class="form-control" id="nome" name="nome" value="{{ produto.nome }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="descricao" class="form-label">Descrição</label>
+                        <textarea class="form-control" id="descricao" name="descricao" rows="3" required>{{ produto.descricao }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="preco" class="form-label">Preço (R$)</label>
+                        <input type="number" class="form-control" id="preco" name="preco" value="{{ produto.preco }}" step="0.01" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="img" class="form-label">Imagem do Produto</label>
+                        <input type="file" class="form-control" id="img" name="img">
+                        {% if produto.img %}
+                        <div class="mt-2">
+                            <img src="{{ produto.img.url }}" alt="{{ produto.nome }}" style="max-width: 200px; max-height: 200px;">
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="disponivel" {% if produto.status == 'disponivel' %}selected{% endif %}>Disponível</option>
+                            <option value="indisponivel" {% if produto.status == 'indisponivel' %}selected{% endif %}>Indisponível</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Atualizar Produto</button>
+                    <a href="{% url 'gerenciar_produtos' %}" class="btn btn-secondary">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
